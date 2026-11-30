@@ -5,6 +5,11 @@
 #   ./scripts/build-version.sh <version>            # build for that version
 #   ./scripts/build-version.sh --all                # build for every version
 #   ./scripts/build-version.sh --list               # list known versions
+#   ./scripts/build-version.sh <version> [gradle-args…]
+#   ./scripts/build-version.sh --all -Pdistribution=curseforge
+#
+# Extra arguments after the version (or after --all) are forwarded to Gradle.
+# The default build (no extra args) is unchanged.
 #
 # Each version's properties live in versions/<version>.properties.
 # The script swaps the project root gradle.properties in place, runs the
@@ -84,7 +89,8 @@ with open(gp_path, "w") as f:
 PY
 
     # Build — propagate failure explicitly even though set -e is active.
-    if ! (cd "$ROOT" && ./gradlew clean build); then
+    # GRADLE_EXTRA is empty for the default invocation, so behavior is unchanged.
+    if ! (cd "$ROOT" && ./gradlew clean build "${GRADLE_EXTRA[@]}"); then
         echo "ERROR: gradlew build failed for MC ${version}" >&2
         exit 1
     fi
@@ -94,11 +100,25 @@ PY
     modver=$(grep "^mod_version=" "$GRADLE_PROPS" | cut -d= -f2)
     local src="$ROOT/build/libs/multiview-${modver}.jar"
     local dest="$ROOT/build/libs/multiview-${modver}-mc${version}.jar"
-    if [ -f "$src" ] && [ "$src" != "$dest" ]; then
-        cp "$src" "$dest"
+    case " ${GRADLE_EXTRA[*]} " in
+        *" -Pdistribution=curseforge "*)
+            dest="$ROOT/build/libs/multiview-${modver}-mc${version}-curseforge.jar"
+            ;;
+    esac
+    if [ -f "$src" ]; then
+        if [ "$src" != "$dest" ]; then
+            cp "$src" "$dest"
+        fi
+        # gradlew clean (used by --all) wipes build/libs; keep a copy outside build/.
+        mkdir -p "$ROOT/jars"
+        cp -f "$dest" "$ROOT/jars/$(basename "$dest")"
         echo "OK Built -> $dest"
+        echo "    plus copie durable -> $ROOT/jars/$(basename "$dest")"
     fi
 }
+
+# Extra Gradle args after the version / --all (empty by default).
+GRADLE_EXTRA=()
 
 case "${1:-}" in
     --list)
@@ -106,6 +126,7 @@ case "${1:-}" in
         list_versions | sed 's/^/  /'
         ;;
     --all)
+        GRADLE_EXTRA=("${@:2}")
         for v in $(list_versions); do
             build_one "$v"
         done
@@ -118,6 +139,7 @@ case "${1:-}" in
         exit 1
         ;;
     *)
+        GRADLE_EXTRA=("${@:2}")
         build_one "$1"
         ;;
 esac
