@@ -133,11 +133,24 @@ tasks.withType(JavaCompile).configureEach {
 //   - src/main/java-modern  : MC 26.1+ (GuiGraphicsExtractor, extractRenderState, …)
 // MultiViewMod still loads MergeUi via reflection, so the rest of the codebase
 // is completely UI-agnostic.
+// Build CurseForge sans updater : ./gradlew build -Pdistribution=curseforge
+// (ou ./scripts/build-version.sh <mc> -Pdistribution=curseforge).
+// La build par défaut (Modrinth/GitHub) est inchangée et inclut update/**.
+def curseForgeDist = findProperty('distribution') == 'curseforge'
 sourceSets.main.java {
     if (project.findProperty("no_intermediate") == "true") {
         srcDir 'src/main/java-modern'
     } else {
         srcDir 'src/main/java-classic'
+    }
+    if (curseForgeDist) {
+        srcDir 'src/curseforge/java'
+        // L'exclude par motif s'applique à tous les srcDir, y compris le stub.
+        // On filtre donc sur le chemin absolu de src/main/java uniquement.
+        exclude { FileTreeElement e ->
+            def abs = e.file.canonicalPath.replace('\\', '/')
+            abs.contains('/src/main/java/') && abs.contains('/update/')
+        }
     }
 }
 
