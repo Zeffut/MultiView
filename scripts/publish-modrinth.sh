@@ -51,7 +51,7 @@ EOF
 )
 
 # range_key : jar suffix / dist filename
-RANGES=("1.21.11" "1.21.9" "26.1" "26.2" "26.3")
+RANGES=("1.21.11" "1.21.9" "26.1" "26.2" "26.3" "26.4")
 
 for range in "${RANGES[@]}"; do
     jar="${ARTIFACT_DIR}/multiview-${VERSION}-mc${range}.jar"
@@ -93,13 +93,13 @@ if prior:
     loaders = prior["loaders"]
 else:
     # Fallback defaults if no prior version of this range exists.
-    label = {"1.21.11": "MC 1.21.11", "1.21.9": "MC 1.21.9 / 1.21.10", "26.1": "MC 26.1", "26.2": "MC 26.2", "26.3": "MC 26.3"}.get(rng, f"MC {rng}")
+    label = {"1.21.11": "MC 1.21.11", "1.21.9": "MC 1.21.9 / 1.21.10", "26.1": "MC 26.1", "26.2": "MC 26.2", "26.3": "MC 26.3", "26.4": "MC 26.4"}.get(rng, f"MC {rng}")
     name = f"MultiView {version} — {label}"
     game_versions = {"1.21.11": ["1.21.11"],
                      "1.21.9": ["1.21.9", "1.21.10"],
                      "26.1": ["26.1", "26.1.1", "26.1.2"],
                      "26.2": ["26.2"],
-                     "26.3": ["26.3"]}.get(rng, [rng])
+                     "26.3": ["26.3"], "26.4": ["26.4"]}.get(rng, [rng])
     deps = [{"project_id": "2sJTwAvJ", "dependency_type": "required"}]
     loaders = ["fabric"]
 
