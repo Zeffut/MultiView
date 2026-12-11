@@ -130,7 +130,9 @@ tasks.withType(JavaCompile).configureEach {
 // so we maintain two parallel implementations of the fr/zeffut/multiview/ui
 // package and pick the right one at configure time:
 //   - src/main/java-classic : MC 1.21.x (GuiGraphics, Screen.render, …)
-//   - src/main/java-modern  : MC 26.1+ (GuiGraphicsExtractor, extractRenderState, …)
+//   - src/main/java-modern  : MC 26.1–26.3 (GuiGraphicsExtractor, extractRenderState, …)
+//   - src/main/java-26.4    : MC 26.4+ (extractRenderState(GuiGraphicsExtractor), mouse via extractor)
+//     selected with ui_source_set=java-26.4 in versions/26.4.properties
 // MultiViewMod still loads MergeUi via reflection, so the rest of the codebase
 // is completely UI-agnostic.
 // Build CurseForge sans updater : ./gradlew build -Pdistribution=curseforge
@@ -138,7 +140,10 @@ tasks.withType(JavaCompile).configureEach {
 // La build par défaut (Modrinth/GitHub) est inchangée et inclut update/**.
 def curseForgeDist = findProperty('distribution') == 'curseforge'
 sourceSets.main.java {
-    if (project.findProperty("no_intermediate") == "true") {
+    if (project.findProperty("ui_source_set")) {
+        // Version-specific UI sources (e.g. java-26.4: extractRenderState(GuiGraphicsExtractor) only).
+        srcDir "src/main/${project.findProperty('ui_source_set')}"
+    } else if (project.findProperty("no_intermediate") == "true") {
         srcDir 'src/main/java-modern'
     } else {
         srcDir 'src/main/java-classic'
